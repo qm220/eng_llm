@@ -9,20 +9,20 @@ from config import CONFIG
 if __name__ == '__main__':
     # Arguments parser
     parser = argparse.ArgumentParser()
-    parser.add_argument("--create_qa", type=bool, default=False)
-    parser.add_argument("--split_qa", type=bool, default=False)
-    parser.add_argument("--inflate_overshadowing", type=bool, default=False)
-    parser.add_argument("--combine_all_qa", type=bool, default=False)
-    parser.add_argument("--data_overlap_check", type=bool, default=False)
-    parser.add_argument("--evaluate", type=bool, default=False)
-    parser.add_argument("--training_metrics", type=bool, default=False)
-    parser.add_argument("--infer_slg", type=bool, default=False)
-    parser.add_argument("--infer_baseline", type=bool, default=False)
-    parser.add_argument("--infer_rag", type=bool, default=False)
-    parser.add_argument("--infer_finetuned", type=bool, default=False)
-    parser.add_argument("--download_models", type=bool, default=False)
-    parser.add_argument("--finetune", type=bool, default=False)
-    parser.add_argument("--charts", type=bool, default=False)
+    parser.add_argument("--create_qa", type=bool, default=False) # create initial question-answer pairs
+    parser.add_argument("--split_qa", type=bool, default=False) # split dataset into train/test sets
+    parser.add_argument("--inflate_overshadowing", type=bool, default=False) #run overshadowing
+    parser.add_argument("--combine_all_qa", type=bool, default=False) #combine multiple datasets into one
+    parser.add_argument("--data_overlap_check", type=bool, default=False) # check dataoverlap between different datasets
+    parser.add_argument("--evaluate", type=bool, default=False) # evaluate model prediction
+    parser.add_argument("--training_metrics", type=bool, default=False) # include training loos in evaluation
+    parser.add_argument("--infer_slg", type=bool, default=False)# run inference using SLG
+    parser.add_argument("--infer_baseline", type=bool, default=False) # inference with baseline
+    parser.add_argument("--infer_rag", type=bool, default=False) # run inference with RAG
+    parser.add_argument("--infer_finetuned", type=bool, default=False) #inferece with local fin-tuned model
+    parser.add_argument("--download_models", type=bool, default=False) # download model for model fine tuning
+    parser.add_argument("--finetune", type=bool, default=False) # run fine tuning
+    parser.add_argument("--charts", type=bool, default=False)# generate charts
     args = parser.parse_args()
 
     # Download models
@@ -38,15 +38,15 @@ if __name__ == '__main__':
         from question_answer.om_reader import prepare_overhaul_manual
 
         # Create SRM QA pairs
-        df_srm = read_doc('question_answer/srm.pdf')
-        populate(df_srm, 'srm_qa')
+        df_srm = read_doc('question_answer/srm.pdf') # read the document into a dataframe structure
+        populate(df_srm, 'srm_qa') # generate QA pairs with srm_qm identifier
 
         # Create OM QA pairs
-        df_om = prepare_overhaul_manual(overhaul_manual='question_answer/om.pdf')
-        populate(df_om, 'om_qa')
+        df_om = prepare_overhaul_manual(overhaul_manual='question_answer/om.pdf') # read and prepare data
+        populate(df_om, 'om_qa') # generate OM QA pairs 
 
     if args.combine_all_qa:
-        from question_answer import combine_all_qa
+        from question_answer import combine_all_qa 
         combine_all_qa()
 
 
@@ -72,7 +72,7 @@ if __name__ == '__main__':
     # Finetune
     if args.finetune:
         from finetune import finetune
-        os.makedirs('experiments', exist_ok=True)
+        os.makedirs('experiments', exist_ok=True) # make experiments directory if not exist
         # Finetune SLG
         for file in os.listdir("question_answer/split_by_title"):
             finetune(
@@ -111,9 +111,9 @@ if __name__ == '__main__':
     # Infer baseline
     if args.infer_baseline:
         from inference import ask_baseline
-        client = OpenAI(api_key=CONFIG['open_ai_api_key'])
+        client = OpenAI(api_key=CONFIG['open_ai_api_key']) # initialize the OpenAI client
         os.makedirs(f'answers/{experiment}', exist_ok=True)
-        ask_baseline(file='question_answer/qa_test.json', model=CONFIG['gpt_4_1'], experiment=experiment, client=client)
+        ask_baseline(file='question_answer/qa_test.json', model=CONFIG['gpt_4_1'], experiment=experiment, client=client) # generate predictions using GPT4
 
     if args.infer_rag:
         from inference import AskRag
@@ -146,30 +146,30 @@ if __name__ == '__main__':
         slg.ask_slg(
             file='question_answer/qa_test.json'
         )
-
+ 
     # Evaluate
     if args.evaluate:
         from evaluate import load_data, evaluate, pull_training_metrics
         metrics_list = []
-        ground_truth_file = "question_answer/qa_test.json"
-        for predictions_file in os.listdir(f"answers/{experiment}"):
+        ground_truth_file = "question_answer/qa_test.json" # set answers in files
+        for predictions_file in os.listdir(f"answers/{experiment}"): # iterate thorugh files
             predictions, ground_truth = load_data(f'answers/{experiment}/{predictions_file}',
-                                                  ground_truth_file)
-            results = evaluate(predictions, ground_truth)
-            new_dict = {os.path.splitext(predictions_file)[0]: results}
-            metrics_list.append(new_dict)
+                                                  ground_truth_file) # load the model prediction and the true answers
+            results = evaluate(predictions, ground_truth) # evaluate prediction against truths
+            new_dict = {os.path.splitext(predictions_file)[0]: results} # store the evaluation outcome in dictionary
+            metrics_list.append(new_dict) 
             os.makedirs(f"experiments/{experiment}", exist_ok=True)
             with open(f'experiments/{experiment}/metrics.json', 'w') as f:
-                json.dump(metrics_list, f, indent=4)
+                json.dump(metrics_list, f, indent=4) # save all evaluation in JSON
 
         if args.training_metrics:
             # Add train and eval loss to
-            training_metrics = pull_training_metrics(f'experiments/{experiment}')
+            training_metrics = pull_training_metrics(f'experiments/{experiment}') # retrive training loss
 
             with open(f'experiments/{experiment}/metrics.json', "r") as f:
                 data = json.load(f)  # Load JSON as a Python list
 
-            data.extend(training_metrics)
+            data.extend(training_metrics) # append training metrics into the evluation JSON
 
             with open(f'experiments/{experiment}/metrics.json', "w") as f:
                 json.dump(data, f, indent=4)

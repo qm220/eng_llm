@@ -3,7 +3,7 @@ import os
 from transformers import AutoModelForCausalLM, AutoTokenizer, TrainingArguments
 from datasets import load_dataset
 from peft import LoraConfig
-from trl import SFTTrainer
+from trl import SFTTrainer # Imports `SFTTrainer` from TRL, a utility class that simplifies Supervised Fine-Tuning, especially with PEFT.
 from transformers import EarlyStoppingCallback
 
 from logging_config import logger
@@ -17,6 +17,7 @@ def finetune(model_to_tune, adapter_name, data, experiment_number, slg=False, or
 
     device = "cuda"
 
+    # Loads the base model and moves it to the GPU.
     model = AutoModelForCausalLM.from_pretrained(
         model_to_tune,
         torch_dtype=torch.float16,
@@ -38,6 +39,7 @@ def finetune(model_to_tune, adapter_name, data, experiment_number, slg=False, or
 
     # Define a function to apply the chat template
     def apply_chat_template(example):
+        """ Defines a helper function to format the raw Q&A data into the LLM's required conversation format. """
         if orchestrator:
             messages = [
                 {
@@ -101,6 +103,7 @@ def finetune(model_to_tune, adapter_name, data, experiment_number, slg=False, or
     os.makedirs(f'checkpoints/{experiment_number}/{adapter_name}', exist_ok=True)
 
     training_args = TrainingArguments(
+        # training options
         output_dir=f"checkpoints/{experiment_number}/{adapter_name}",
         num_train_epochs=10,
 

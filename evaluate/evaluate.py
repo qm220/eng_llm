@@ -1,10 +1,15 @@
 import json
-from nltk.translate.bleu_score import sentence_bleu, SmoothingFunction
+# Imports BLEU score calculation and a smoothing function to handle zero-match cases.
+from nltk.translate.bleu_score import sentence_bleu, SmoothingFunction 
+# Imports the ROUGE scorer for calculating precision/recall/F1 based on overlapping n-grams.
 from rouge_score import rouge_scorer
 import os
 import re
+# Imports the Natural Language Toolkit, a leading platform for building Python programs to work with human language data.
 import nltk
+# Imports a function to split text into words for token-based metrics like METEOR.
 from nltk.translate.meteor_score import meteor_score
+# Imports a function to split text into words for token-based metrics like METEOR.
 from nltk.tokenize import word_tokenize
 import time
 from openai import OpenAI
@@ -17,6 +22,7 @@ from config import CONFIG
 # Download WordNet for synonym matching
 nltk.download('wordnet')
 
+# Prevents log messages from being passed to ancestor loggers, ensuring custom logging is used.
 logger.propagate = False
 
 def load_data(predictions_file, ground_truth_file):
@@ -24,7 +30,7 @@ def load_data(predictions_file, ground_truth_file):
     Load predictions and ground truth answers from JSON files.
     """
     with open(predictions_file, 'r') as f:
-        predictions = json.load(f)
+        predictions = json.load(f) # from model
 
     with open(ground_truth_file, 'r') as f:
         ground_truth = json.load(f)
@@ -68,6 +74,7 @@ def calculate_meteor_score(reference, candidate):
 
 
 def get_embedding(text, client):
+    '''Helper function to get an embedding vector for a given text using the OpenAI client.'''
     response = client.embeddings.create(
         model=CONFIG['embedding_model'],
         input=text
@@ -150,7 +157,7 @@ def evaluate(predictions, ground_truth):
         percent_checked = (counter/len(predictions))*100
         if threshold < percent_checked:
             logger.info(f"Evaluated {threshold}%")
-            threshold += 10
+            threshold += 10 # why 10???
         if pred['question'] != truth['question']:
             logger.info(f"Warning: questions didn't match at chapter: {pred['chapter']}, and title: {pred['title']}")
             logger.info(f"Pred question: {pred['question']}")
@@ -225,6 +232,7 @@ def evaluate(predictions, ground_truth):
 def extract_log_values(log_file):
     with open(log_file, 'r') as f:
         content = f.read()
+        # Substitutes 'nan' (Not a Number) and 'inf' (infinity) with a large number for successful JSON parsing.
         content = re.sub(r'\bnan\b', "100000", content)
         content = re.sub(r'\binf\b', "100000", content)
         data = json.loads(content.replace("'", '"'))
@@ -241,6 +249,7 @@ def extract_log_values(log_file):
 
 
 def pull_training_metrics(base_folder):
+    '''Function to iterate through all fine-tuned model folders and collect their training metrics.'''
     metrics = []
     for folder in os.listdir(base_folder):
         folder_path = os.path.join(base_folder, folder)

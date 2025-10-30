@@ -1,9 +1,9 @@
-from huggingface_hub import InferenceClient
-from transformers import AutoTokenizer
-from huggingface_hub import login
-from sklearn.model_selection import train_test_split
-from collections import defaultdict
-from together import Together
+from huggingface_hub import InferenceClient # for interacting with LLM hosts on hugging face inference
+from transformers import AutoTokenizer #load tokenizer
+from huggingface_hub import login 
+from sklearn.model_selection import train_test_split # randomly split a dataset into training and testing subsets.
+from collections import defaultdict 
+from together import Together # Together.ai LLM API.
 import json
 import time
 import os
@@ -46,15 +46,15 @@ def generate(text):
         ]
 
         # apply the chat template to the messages
-        total = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        total = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True) # Converts the list of messages into a single string formatted correctly for the LLM
         llm_response = client.text_generation(
             total,
             model=model_id,
             max_new_tokens=max_new_tokens,
             seed=seed,
             temperature=temperature
-        )
-        questions += (llm_response, )
+        ) # Calls the Hugging Face API to generate text (the question)
+        questions += (llm_response, ) # Appends the newly generated question to the 'questions' tuple.
 
         time.sleep(1) # Sleep for 1 second to avoid an API crash
 
@@ -90,14 +90,14 @@ def generate_with_together_ai(text):
             messages = [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": query_prompt.format(text=text, questions=questions)}
-            ],
+            ], # passes chat history
             max_tokens=max_new_tokens,
             temperature=temperature,
             seed=seed
         )
         llm_response = response.choices[0].message.content
 
-        questions += (llm_response,)
+        questions += (llm_response,) #??? why comma
 
         time.sleep(1)  # Sleep for 1 second to avoid an API crash
 
@@ -105,13 +105,13 @@ def generate_with_together_ai(text):
 
 
 def populate(df, qa_file_name):
-    index_to_start_qa_gen = 0
+    index_to_start_qa_gen = 0 # tracking index
 
     # Check if the file exists
     if not os.path.exists(f"question_answer/{qa_file_name}.json"):
         # If the file does not exist, initialize it as an empty list
         with open(f"question_answer/{qa_file_name}.json", "w") as json_file:
-            json.dump([], json_file, indent=4)
+            json.dump([], json_file, indent=4) # Loads the existing QA data.
     else:
         # Load JSON data
         json_file_path = f"question_answer/{qa_file_name}.json"
@@ -160,7 +160,7 @@ def populate(df, qa_file_name):
                     'title': row['title'],
                     'question': question,
                     'answer': row['text']
-                }
+                } # Creates a dictionary for the new QA pair.
 
                 # Now, open the file in read-write mode
                 with open(f"question_answer/{qa_file_name}.json", "r+") as json_file:

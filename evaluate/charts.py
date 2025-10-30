@@ -17,7 +17,7 @@ def plot_finetuning_metrics(experiment_root, param_folders, param_values, parame
     if num_metrics == 1:
         axes = [axes]  # Ensure axes is always a list for iteration
 
-    metric_data = {metric: {} for metric in metrics_to_plot}  # Store metric values for each model
+    metric_data = {metric: {} for metric in metrics_to_plot}  # Store metric values for each model # Initializes a dictionary to store the extracted data. Structure
     model_names = set()
 
     for param_folder, param_value in zip(param_folders, param_values):
@@ -27,7 +27,8 @@ def plot_finetuning_metrics(experiment_root, param_folders, param_values, parame
         if not os.path.exists(folder_path):
             logger.info(f"Warning: Folder {folder_path} does not exist.")
             continue
-
+        
+        # Constructs the full path to the metrics file within the folder.
         metrics_file = os.path.join(folder_path, 'metrics.json')
 
         if not os.path.exists(metrics_file):
@@ -37,8 +38,9 @@ def plot_finetuning_metrics(experiment_root, param_folders, param_values, parame
             data = json.load(f)
 
             # Extract relevant metric values from first three dictionaries
-            for entry in data[:3]:  # Only consider the first 3 dicts
+            for entry in data[:3]:  # Only consider the first 3 dicts # why???
                 for model_name, values in entry.items():
+                    # Iterates through the models within the current entry (e.g., 'baseline', 'finetuned').
                     model_names.add(model_name)
 
                     for metric in metrics_to_plot:
@@ -47,7 +49,7 @@ def plot_finetuning_metrics(experiment_root, param_folders, param_values, parame
                         metric_value = values['ROUGE']['rougeL'] if metric == 'ROUGE_L' else values.get(metric,
                                                                                                         None)
                         if metric_value is not None:
-                            metric_data[metric][model_name].append((param_value, metric_value))
+                            metric_data[metric][model_name].append((param_value, metric_value)) # store data fro plotting
 
     # Generate scatter plots for each metric
     for col_idx, metric in enumerate(metrics_to_plot):

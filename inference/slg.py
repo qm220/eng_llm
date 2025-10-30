@@ -1,13 +1,13 @@
-from langgraph.graph import StateGraph, START, END
+from langgraph.graph import StateGraph, START, END # Imports core components from `langgraph`: `StateGraph` for defining the state and nodes, and `START`/`END` for graph flow.
 from transformers import AutoTokenizer, pipeline, AutoModelForCausalLM
 from config import CONFIG
 from logging_config import logger
-from peft import PeftModel
+from peft import PeftModel # Imports `PeftModel` to load and apply LoRA adapters onto the base LLM.
 import json
 import torch
 import os
 import functools
-import difflib
+import difflib # Imports `difflib`, used for sequence matching to find the closest expert model name if the orchestrator's output is slightly mismatched.
 
 
 class SmallLanguageGraph:
@@ -39,6 +39,7 @@ class SmallLanguageGraph:
 
         # Apply the LoRA adapter on top
         # model.resize_token_embeddings(len(tokenizer)) # make sure the raw model has the same embedding size as adapter
+        # Applies the orchestrator adapter to the base model.
         finetuned_model = PeftModel.from_pretrained(model, adapter_path)
 
         # Ensure the model is fully on GPU
@@ -149,7 +150,7 @@ class SmallLanguageGraph:
         """Route based on the category identified in the task analysis."""
         models = {folder_name: folder_name for folder_name in os.listdir(f'experiments/{self.experts_location}/slg')}
         category = state.get("category")
-        return models.get(category, END)
+        return models.get(category, END) # Returns the node name corresponding to the category, or `END` if the category is invalid.
 
     def _build_graph(self):
         logger.info("Building graph.")
@@ -164,16 +165,16 @@ class SmallLanguageGraph:
                     node, functools.partial(
                     self._expert_node_builder,
                     model=node
-                    )
+                    ) # add expert node
                 )
 
         logger.info("Adding edges to the graph.")
-        graph_builder.add_edge(START, "task_analysis")
-        graph_builder.add_conditional_edges("task_analysis", self._routing_function)
+        graph_builder.add_edge(START, "task_analysis") # Sets the initial edge: flow starts and goes immediately to the orchestrator.
+        graph_builder.add_conditional_edges("task_analysis", self._routing_function) # Adds the conditional edge: after analysis, the flow uses `_routing_function` to decide the next node.
         for edge in os.listdir(f'experiments/{self.experts_location}/slg'):
             if not edge.endswith(".json"):
                 logger.info(f"Adding edge {edge}.")
-                graph_builder.add_edge(edge, END)
+                graph_builder.add_edge(edge, END)  # Adds a final edge: once an expert node finishes, the flow moves to `END`.
 
         graph = graph_builder.compile()
         logger.info("Graph built.")

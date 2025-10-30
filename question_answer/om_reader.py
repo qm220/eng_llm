@@ -1,11 +1,12 @@
 import pandas as pd
 import fitz
+# Imports the PyMuPDF library which is used for reading and manipulating PDF documents.
 import re
-
+# Imports the regular expression module, used extensively for text cleaning and pattern-based splitting.
 
 def read_overhaul_manual(pdf_file):
-    doc = fitz.open(pdf_file)
-    toc = doc.get_toc()
+    doc = fitz.open(pdf_file) 
+    toc = doc.get_toc() # Retrieves the Table of Contents (TOC) from the PDF. The TOC is typically a list of lists/tuples
     needed_toc = [
         ['Hose & Tubine Installation', 34],
         ['Engine Removal Instructions', 39],
@@ -29,9 +30,9 @@ def read_overhaul_manual(pdf_file):
 
     for _, title, page_num in toc:
         pair_to_find = [title, page_num]
-        found = any(item == pair_to_find for item in needed_toc)
+        found = any(item == pair_to_find for item in needed_toc) # Checks if this exact title and page number combination is in the 'needed_toc' list.
         if found:
-            # PDF page numbers are zero-based in PyMuPDF
+            # PDF page numbers are zero-based in PyMuPDF + clean up the text
             page = doc[page_num - 1]
             text = page.get_text()
             cleaned_text = re.sub(r'^\s*\d+-\d+[A-Z]*\s+', '', text, flags=re.MULTILINE)
@@ -47,20 +48,22 @@ def read_overhaul_manual(pdf_file):
 
 def logical_split(text, max_length=2000):
     # Find all positions where a numbered step starts (e.g., '1.', '2.', ... at start of line)
-    step_pattern = re.compile(r'^(\d+\.)', re.MULTILINE)
-    steps = list(step_pattern.finditer(text))
+    step_pattern = re.compile(r'^(\d+\.)', re.MULTILINE) # Compiles a regex to find lines starting with a number followed by a period (e.g., "1.", "10.").
+    steps = list(step_pattern.finditer(text)) # Finds all occurrences of the step pattern in the text.
     chunks = []
 
     if not steps or len(text) <= max_length:
+        # If true, returns the entire text as a single chunk.
         return [text.strip()]
 
     # Split into logical steps
+    # Creates a list of character indices where each step begins, plus the index for the end of the entire text.
     split_points = [match.start() for match in steps] + [len(text)]
-
+    
     # Group steps into chunks <= max_length
     i = 0
     while i < len(split_points) - 1:
-        chunk_start = split_points[i]
+        chunk_start = split_points[i] # set the starting point
         # Try to fit as many steps as possible under max_length
         for j in range(i + 1, len(split_points)):
             candidate = text[chunk_start:split_points[j]].strip()
@@ -70,7 +73,7 @@ def logical_split(text, max_length=2000):
                     chunks.append(candidate)
                     i = j
                 else:
-                    last_good = text[chunk_start:split_points[j - 1]].strip()
+                    last_good = text[chunk_start:split_points[j - 1]].strip() # Takes the chunk up to the *previous* split point
                     chunks.append(last_good)
                     i = j - 1
                 break
@@ -78,6 +81,7 @@ def logical_split(text, max_length=2000):
             # All remaining steps fit in one chunk
             chunks.append(text[chunk_start:split_points[-1]].strip())
             break
+        # ???
 
     return chunks
 
@@ -86,14 +90,17 @@ def prepare_overhaul_manual(overhaul_manual='question_answer/om.pdf', cleaner=la
     text = read_overhaul_manual(overhaul_manual)
     # Pattern matches uppercase lines, but NOT "WARNING" (using negative lookahead)
     title_pattern = re.compile(r'^(?!WARNING$)([A-Z][A-Z\s]+)$', re.MULTILINE)
+    # Compiles a regex to find titles: lines consisting entirely of uppercase letters and spaces, excluding the word "WARNING".
+    
     final = []
-    matches = list(title_pattern.finditer(text))
+    matches = list(title_pattern.finditer(text)) # Finds all occurrences of the identified titles in the combined text.
 
     for i, match in enumerate(matches):
-        title = match.group(1).strip()
-        start = match.end()
-        end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
-        body = text[start:end].strip()
+        title = match.group(1).strip()# Extracts the captured group
+        start = match.end()# The start of the body text is the end of the current title match
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(text) # The end of the body text is the start of the next title match, or the end of the entire text if it's the last title.
+
+        body = text[start:end].strip() # Extracts the body text corresponding to the current title.
         cleaned_body = cleaner(body)
         split_bodies = logical_split(cleaned_body)
         for split_text in split_bodies:

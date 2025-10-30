@@ -91,8 +91,9 @@ def read_doc(file):
     for i, entry in enumerate(needed_toc):
         text = ""
         level, title, start_page = entry
-        if entry[0] != 2:
+        if entry[0] != 2: # Checks if the entry is a sub-section
             end_page = needed_toc[i + 1][2] if i + 1 < len(needed_toc) else len(doc)
+            # Determines the end page for the current section: either the start page of the next needed section, or the total number of pages in the document.
 
             # Extract text from the chapter's page range
             for page_num in range(start_page - 1, end_page - 1):

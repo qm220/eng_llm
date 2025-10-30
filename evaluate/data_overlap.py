@@ -14,7 +14,8 @@ def unpack_json_answers(file: str) -> List[str]:
     return [entry['answer'] for entry in data if 'answer' in entry]
 
 def count_overshadowing_prefixes(file, prefix_length):
-    prefix_map = defaultdict(set)
+    '''calculate overshadowing metrics for a single file'''
+    prefix_map = defaultdict(set) # Initializes a defaultdict where keys are prefixes and values are sets of unique continuations.
     answers = unpack_json_answers(file)
     answers = list(set(answers))
     for text in answers:
@@ -25,6 +26,7 @@ def count_overshadowing_prefixes(file, prefix_length):
 
     # Count overshadowing
     unique_overshadowing_prefixes = sum(1 for continuations in prefix_map.values() if len(continuations) > 1)
+    # Calculates the total number of continuations that resulted from an overshadowing prefix.
     total_overshadowing_cases = sum(len(continuations)
                                         for continuations in prefix_map.values() if len(continuations) > 1)
 

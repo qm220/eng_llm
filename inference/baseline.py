@@ -1,7 +1,7 @@
 from transformers import AutoTokenizer, AutoModelForCausalLM
-from peft import PeftModel
+from peft import PeftModel # Imports PeftModel, used to load LoRA (Low-Rank Adaptation) adapters onto a base model.
 import numpy as np
-import faiss
+import faiss # Imports the FAISS library (Facebook AI Similarity Search), used for efficient similarity searching and clustering of dense vectors (embeddings).
 import torch
 import json
 import os
@@ -47,7 +47,7 @@ def ask_baseline(file, model, experiment, client):
                 ],
                 max_tokens=CONFIG['max_new_tokens'],
                 temperature=CONFIG['temperature']
-            )
+            ) # Calls the LLM API to generate a response.
             llm_response = response.choices[0].message.content.strip()
 
         except Exception as e:
@@ -90,7 +90,7 @@ def ask_finetuned(file, base_model, adapter, experiment):
     # Load the base model from local storage
     model = AutoModelForCausalLM.from_pretrained(
         base_model_path,
-        torch_dtype=torch.float16,  # Uses FP16 for lower memory usage
+        torch_dtype=torch.float16,  # Uses FP16 for lower memory usage, # Loads the model weights
         device_map="auto"  # Ensures it loads to GPU automatically
     )
 
@@ -107,16 +107,16 @@ def ask_finetuned(file, base_model, adapter, experiment):
         ]
 
         # Create the pipeline
-        prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-        inputs = tokenizer(prompt, return_tensors='pt', padding=False, truncation=True).to("cuda")
-        logger.debug(f'Tokenized prompt for baseline fine-tuned: {inputs}')
+        prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True) # format the prompt
+        inputs = tokenizer(prompt, return_tensors='pt', padding=False, truncation=True).to("cuda") # tokenize the prompt
+        logger.debug(f'Tokenized prompt for baseline fine-tuned: {inputs}') 
         outputs = finetuned_model.generate(**inputs,
                                            max_new_tokens=CONFIG['max_new_tokens'],
                                            num_return_sequences=1,
                                            temperature=CONFIG['temperature'],
                                            eos_token_id=tokenizer.convert_tokens_to_ids("<|eot_id|>"))
-        text = tokenizer.decode(outputs[0], skip_special_tokens=True)
-        output = text.split("assistant")[1]
+        text = tokenizer.decode(outputs[0], skip_special_tokens=True) # retrive the content
+        output = text.split("assistant")[1] # Extracts the assistant's part of the response (assuming a conversation format).
 
         new_dict = {
             "chapter": item['chapter'],
@@ -161,13 +161,13 @@ class AskRag:
         documents = [document['answer'] for document in data if document['answer'] != ""]
         embedding_model = CONFIG['embedding_model']
 
-        dimension = 1536
+        dimension = 1536  # Defines the vector dimension (standard for OpenAI Ada-002).
         index = faiss.IndexFlatL2(dimension)  # L2 distance index
 
         def chunk_text(text, size=chunk_size, overlap=chunk_overlap):
             words = text.split()
             for j in range(0, len(words), size - overlap):
-                yield " ".join(words[j:j + size])
+                yield " ".join(words[j:j + size]) # Splits by words and yields chunks with a sliding window defined by size and overlap. Generate values one by one
 
         chunked_docs = []
         doc_ids = []  # keep mapping to original document index
@@ -203,10 +203,10 @@ class AskRag:
         Retrieval model.
         """
 
-        response = client.embeddings.create(model=CONFIG['embedding_model'], input=query)
+        response = client.embeddings.create(model=CONFIG['embedding_model'], input=query)# Embeds the user query using the same embedding model.
 
-        query_embedding = np.array(response.data[0].embedding, dtype="float32").reshape(1, -1)
-        distances, indices = index.search(query_embedding, k)
+        query_embedding = np.array(response.data[0].embedding, dtype="float32").reshape(1, -1) # change into numpy array with correct shape for FAISS
+        distances, indices = index.search(query_embedding, k) # Searches the FAISS index for the k nearest neighbors
 
         return [documents[i] for i in indices[0]]
 
@@ -244,7 +244,7 @@ class AskRag:
                 index=index,
                 client=self.client,
                 k=5
-            )
+            ) # retrival
 
             context = " ".join(retrieved_docs)
             input_text = f"Context: {context}\nQuestion: {item['question']}\nAnswer:"
